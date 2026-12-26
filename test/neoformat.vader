@@ -41,3 +41,30 @@ Execute (invalid user cmd: formatter not defined):
   let out = g:CmdOutput('Neoformat not_a_real_formatter')
 
   AssertEqual 'Neoformat: formatter definition for not_a_real_formatter not found', out
+
+Execute (a formatter failure is visible when only errors are shown):
+  let &filetype = 'neoformat_test'
+  let b:neoformat_enabled_neoformat_test = ['fails']
+  let b:neoformat_neoformat_test_fails = {'exe': 'false', 'stdin': 1}
+  let g:neoformat_only_msg_on_error = 1
+  try
+    let out = g:CmdOutput('Neoformat')
+    AssertEqual 'Neoformat: formatters false failed to run', out
+  finally
+    unlet g:neoformat_only_msg_on_error
+  endtry
+
+Execute (a successful fallback stays quiet when only errors are shown):
+  let &filetype = 'neoformat_test'
+  let b:neoformat_enabled_neoformat_test = ['fails', 'works']
+  let b:neoformat_neoformat_test_fails = {'exe': 'false', 'stdin': 1}
+  let b:neoformat_neoformat_test_works = {'exe': 'cat', 'stdin': 1}
+  let g:neoformat_only_msg_on_error = 1
+  try
+    call setline(1, 'unchanged')
+    let out = g:CmdOutput('Neoformat')
+    AssertEqual '', out
+    AssertEqual 'unchanged', getline(1)
+  finally
+    unlet g:neoformat_only_msg_on_error
+  endtry
